@@ -5,8 +5,7 @@ facenet-pytorch==2.6.0
 tqdm
 
 # Computer Vision
-opencv-contrib-python==4.10.0.84
-pillow==10.2.0
+opencv-contrib-python-headless==4.10.0.84pillow==10.2.0
 # Data Processing
 numpy==1.26.4
 pandas==2.2.3
