@@ -8,6 +8,34 @@ import threading
 import numpy as np
 import pandas as pd
 
+RTC_CONFIGURATION = {
+    "iceServers": [
+        {
+            "urls": ["stun:stun.relay.metered.ca:80"]
+        },
+        {
+            "urls": ["turn:global.relay.metered.ca:80"],
+            "username": st.secrets["e6e651e195be541b03523f0a"],
+            "credential": st.secrets["td9bWxYp4xGKnwQI"]
+        },
+        {
+            "urls": ["turn:global.relay.metered.ca:80?transport=tcp"],
+            "username": st.secrets["e6e651e195be541b03523f0a"],
+            "credential": st.secrets["td9bWxYp4xGKnwQI"]
+        },
+        {
+            "urls": ["turn:global.relay.metered.ca:443"],
+            "username": st.secrets["e6e651e195be541b03523f0a"],
+            "credential": st.secrets["td9bWxYp4xGKnwQI"]
+        },
+        {
+            "urls": ["turns:global.relay.metered.ca:443?transport=tcp"],
+            "username": st.secrets["e6e651e195be541b03523f0a"],
+            "credential": st.secrets["td9bWxYp4xGKnwQI"]
+        }
+    ]
+}
+
 from streamlit_webrtc import webrtc_streamer, WebRtcMode
 
 from src.config import MAX_FACE_IMAGES, ATTENDANCE_FILE
@@ -476,15 +504,7 @@ elif mode == "Register Student":
                 "video": True,
                 "audio": False
             },
-            rtc_configuration={
-                "iceServers": [
-                    {
-                        "urls": [
-                            "stun:stun.l.google.com:19302"
-                        ]
-                    }
-                ]
-            },
+            rtc_configuration=RTC_CONFIGURATION,
             async_processing=True
         )
 
@@ -595,15 +615,7 @@ elif mode == "Mark Attendance":
                 "video": True,
                 "audio": False
             },
-            rtc_configuration={
-                "iceServers": [
-                    {
-                        "urls": [
-                            "stun:stun.l.google.com:19302"
-                        ]
-                    }
-                ]
-            },
+           rtc_configuration=RTC_CONFIGURATION,
             async_processing=True
         )
 
