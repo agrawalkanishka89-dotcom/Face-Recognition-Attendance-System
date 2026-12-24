@@ -43,3 +43,4 @@ notebooks/*_backup.ipynb
 
 # Biometric embedding files
 *.npz
+.streamlit/secrets.toml
