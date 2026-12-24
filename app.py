@@ -6,19 +6,23 @@ import av
 import time
 import threading
 import numpy as np
+import pandas as pd
 
 from streamlit_webrtc import webrtc_streamer, WebRtcMode
 
-from src.config import MAX_FACE_IMAGES
+from src.config import MAX_FACE_IMAGES, ATTENDANCE_FILE
 from src.face_embedding import FaceEmbedding
+
 from src.database import (
     get_students,
     register_student
 )
+
 from src.embedding_database import (
     load_embeddings,
     save_embeddings
 )
+
 from src.recognition import predict_student
 from src.attendance import process_attendance
 
@@ -32,8 +36,10 @@ st.set_page_config(
     page_icon="👤",
     layout="wide"
 )
+
+
 # ---------------------------------
-# Secure Login
+# 2. Secure Login
 # ---------------------------------
 
 def login():
@@ -74,13 +80,17 @@ def login():
 
 if not login():
     st.stop()
-    
+
+
 st.title("👤 Face Recognition Attendance System")
-st.write("Student Registration and Attendance Monitoring")
+
+st.write(
+    "Student Registration and Attendance Monitoring"
+)
 
 
 # ---------------------------------
-# 2. Frame Processor
+# 3. Frame Processor
 # ---------------------------------
 
 class FaceProcessor:
@@ -129,7 +139,7 @@ class FaceProcessor:
             )
 
     # ---------------------------------
-    # 3. Process Browser Camera Frames
+    # 4. Process Browser Camera Frames
     # ---------------------------------
 
     def recv(self, frame):
@@ -164,7 +174,7 @@ class FaceProcessor:
         )
 
     # ---------------------------------
-    # 4. Registration Logic
+    # 5. Registration Logic
     # ---------------------------------
 
     def process_registration(self, image, embeddings, faces):
@@ -220,7 +230,7 @@ class FaceProcessor:
         self.frame_number += 1
 
     # ---------------------------------
-    # 5. Recognition Logic
+    # 6. Recognition Logic
     # ---------------------------------
 
     def process_recognition(self, image, embeddings, faces):
@@ -245,7 +255,11 @@ class FaceProcessor:
 
             return
 
-        if faces is not None and len(faces) == 1 and len(embeddings) == 1:
+        if (
+            faces is not None
+            and len(faces) == 1
+            and len(embeddings) == 1
+        ):
 
             box = faces[0]
 
@@ -363,7 +377,7 @@ class FaceProcessor:
 
 
 # ---------------------------------
-# 6. Select Application Mode
+# 7. Select Application Mode
 # ---------------------------------
 
 mode = st.sidebar.radio(
@@ -378,7 +392,7 @@ mode = st.sidebar.radio(
 
 
 # ---------------------------------
-# 7. Home Page
+# 8. Home Page
 # ---------------------------------
 
 if mode == "Home":
@@ -408,7 +422,7 @@ if mode == "Home":
 
 
 # ---------------------------------
-# 8. Student Registration
+# 9. Student Registration
 # ---------------------------------
 
 elif mode == "Register Student":
@@ -462,6 +476,15 @@ elif mode == "Register Student":
                 "video": True,
                 "audio": False
             },
+            rtc_configuration={
+                "iceServers": [
+                    {
+                        "urls": [
+                            "stun:stun.l.google.com:19302"
+                        ]
+                    }
+                ]
+            },
             async_processing=True
         )
 
@@ -485,13 +508,19 @@ elif mode == "Register Student":
 
                 try:
 
+                    with processor.lock:
+
+                        embeddings_to_save = list(
+                            processor.embeddings_list
+                        )
+
                     student_id = register_student(
                         processor.name
                     )
 
                     save_embeddings(
                         student_id,
-                        processor.embeddings_list
+                        embeddings_to_save
                     )
 
                     st.success(
@@ -501,9 +530,13 @@ elif mode == "Register Student":
 
                     del st.session_state.registration_processor
 
+                    st.rerun()
+
                 except Exception as error:
 
-                    st.error(f"Registration Error: {error}")
+                    st.error(
+                        f"Registration Error: {error}"
+                    )
 
         elif ctx.state.playing:
 
@@ -522,7 +555,7 @@ elif mode == "Register Student":
 
 
 # ---------------------------------
-# 9. Mark Attendance
+# 10. Mark Attendance
 # ---------------------------------
 
 elif mode == "Mark Attendance":
@@ -562,6 +595,15 @@ elif mode == "Mark Attendance":
                 "video": True,
                 "audio": False
             },
+            rtc_configuration={
+                "iceServers": [
+                    {
+                        "urls": [
+                            "stun:stun.l.google.com:19302"
+                        ]
+                    }
+                ]
+            },
             async_processing=True
         )
 
@@ -579,15 +621,12 @@ elif mode == "Mark Attendance":
 
 
 # ---------------------------------
-# 10. View Attendance
+# 11. View Attendance
 # ---------------------------------
 
 elif mode == "View Attendance":
 
     st.subheader("Attendance Records")
-
-    from src.config import ATTENDANCE_FILE
-    import pandas as pd
 
     if ATTENDANCE_FILE.exists():
 
