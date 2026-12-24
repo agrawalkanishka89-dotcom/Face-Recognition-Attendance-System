@@ -1,6 +1,6 @@
 # Deep Learning
-torch==2.15.0
-torchvision==0.29.2
+torch==2.2.2
+torchvision==0.17.2
 facenet-pytorch==2.6.0
 tqdm
 
@@ -9,12 +9,13 @@ opencv-contrib-python==4.10.0.84
 pillow==13.0.0
 
 # Data Processing
-numpy==2.5.5
+numpy==1.26.4
 pandas==3.1.1
 
 # Machine Learning
 scikit-learn==1.9.1
 
+# Web Application
 streamlit==1.69.0
 streamlit-webrtc==0.79.1
 av==19.1.0
