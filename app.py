@@ -15,23 +15,23 @@ RTC_CONFIGURATION = {
         },
         {
             "urls": ["turn:global.relay.metered.ca:80"],
-            "username": st.secrets["e6e651e195be541b03523f0a"],
-            "credential": st.secrets["td9bWxYp4xGKnwQI"]
+            "username": st.secrets["TURN_USERNAME_1"],
+            "credential": st.secrets["TURN_PASSWORD_1"]
         },
         {
             "urls": ["turn:global.relay.metered.ca:80?transport=tcp"],
-            "username": st.secrets["e6e651e195be541b03523f0a"],
-            "credential": st.secrets["td9bWxYp4xGKnwQI"]
+            "username": st.secrets["TURN_USERNAME_2"],
+            "credential": st.secrets["TURN_PASSWORD_2"]
         },
         {
             "urls": ["turn:global.relay.metered.ca:443"],
-            "username": st.secrets["e6e651e195be541b03523f0a"],
-            "credential": st.secrets["td9bWxYp4xGKnwQI"]
+            "username": st.secrets["TURN_USERNAME_3"],
+            "credential": st.secrets["TURN_PASSWORD_3"]
         },
         {
             "urls": ["turns:global.relay.metered.ca:443?transport=tcp"],
-            "username": st.secrets["e6e651e195be541b03523f0a"],
-            "credential": st.secrets["td9bWxYp4xGKnwQI"]
+            "username": st.secrets["TURN_USERNAME_4"],
+            "credential": st.secrets["TURN_PASSWORD_4"]
         }
     ]
 }
