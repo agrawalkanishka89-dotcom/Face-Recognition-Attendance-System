@@ -38,12 +38,13 @@ RTC_CONFIGURATION = {
 
 from streamlit_webrtc import webrtc_streamer, WebRtcMode
 
-from src.config import MAX_FACE_IMAGES, ATTENDANCE_FILE
+from src.config import MAX_FACE_IMAGES
 from src.face_embedding import FaceEmbedding
 
 from src.database import (
     get_students,
-    register_student
+    register_student,
+    get_attendance
 )
 
 from src.embedding_database import (
@@ -640,34 +641,26 @@ elif mode == "View Attendance":
 
     st.subheader("Attendance Records")
 
-    if ATTENDANCE_FILE.exists():
+    attendance_df = get_attendance()
 
-        attendance_df = pd.read_csv(
-            ATTENDANCE_FILE
+    if not attendance_df.empty:
+
+        st.dataframe(
+            attendance_df,
+            use_container_width=True
         )
 
-        if not attendance_df.empty:
+        csv_data = attendance_df.to_csv(
+            index=False
+        ).encode("utf-8")
 
-            st.dataframe(
-                attendance_df,
-                use_container_width=True
-            )
-
-            csv_data = attendance_df.to_csv(
-                index=False
-            ).encode("utf-8")
-
-            st.download_button(
-                "Download Attendance CSV",
-                data=csv_data,
-                file_name="attendance.csv",
-                mime="text/csv"
-            )
-
-        else:
-
-            st.info("No attendance records available.")
+        st.download_button(
+            "Download Attendance CSV",
+            data=csv_data,
+            file_name="attendance.csv",
+            mime="text/csv"
+        )
 
     else:
 
-        st.info("Attendance file not found.")
+        st.info("No attendance records available.")

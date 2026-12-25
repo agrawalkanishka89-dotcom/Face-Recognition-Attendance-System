@@ -1,74 +1,49 @@
 import pandas as pd
-
 from datetime import datetime
 
-from src.config import (
-    STUDENTS_FILE,
-    ATTENDANCE_FILE
-)
+from src.supabase_client import get_supabase_client
 
 
 # ---------------------------------
-# 1. Initialize CSV Files
+# 1. Get Supabase Client
 # ---------------------------------
 
-def initialize_files():
-
-    STUDENTS_FILE.parent.mkdir(parents=True, exist_ok=True)
-    ATTENDANCE_FILE.parent.mkdir(parents=True, exist_ok=True)
-
-    if not STUDENTS_FILE.exists():
-
-        students_df = pd.DataFrame(
-            columns=["ID", "Name"]
-        )
-
-        students_df.to_csv(STUDENTS_FILE, index=False)
-
-    if not ATTENDANCE_FILE.exists():
-
-        attendance_df = pd.DataFrame(
-            columns=["ID", "Name", "Date", "Time", "Status"]
-        )
-
-        attendance_df.to_csv(ATTENDANCE_FILE, index=False)
+def get_db():
+    return get_supabase_client()
 
 
 # ---------------------------------
-# 2. Read Student Records
+# 2. Get All Students
 # ---------------------------------
 
 def get_students():
 
-    initialize_files()
+    supabase = get_db()
 
-    return pd.read_csv(STUDENTS_FILE)
+    response = (
+        supabase.table("students")
+        .select("id, name")
+        .order("id")
+        .execute()
+    )
 
-
-# ---------------------------------
-# 3. Generate Unique Student ID
-# ---------------------------------
-
-def generate_student_id():
-
-    students_df = get_students()
+    students_df = pd.DataFrame(response.data)
 
     if students_df.empty:
-        return 1
+        return pd.DataFrame(columns=["ID", "Name"])
 
-    student_ids = pd.to_numeric(
-        students_df["ID"],
-        errors="coerce"
-    ).dropna()
+    students_df = students_df.rename(
+        columns={
+            "id": "ID",
+            "name": "Name"
+        }
+    )
 
-    if student_ids.empty:
-        return 1
-
-    return int(student_ids.max()) + 1
+    return students_df
 
 
 # ---------------------------------
-# 4. Register New Student
+# 3. Register New Student
 # ---------------------------------
 
 def register_student(name):
@@ -78,39 +53,36 @@ def register_student(name):
     if not name:
         raise ValueError("Student name cannot be empty.")
 
+    supabase = get_db()
+
     students_df = get_students()
 
-    existing_names = students_df["Name"].astype(str).str.strip().str.lower()
+    existing_names = (
+        students_df["Name"]
+        .astype(str)
+        .str.strip()
+        .str.lower()
+    )
 
     if name.lower() in existing_names.values:
         raise ValueError("Student is already registered.")
 
-    student_id = generate_student_id()
-
-    new_student = pd.DataFrame([
-        {
-            "ID": student_id,
-            "Name": name
-        }
-    ])
-
-    students_df = pd.concat(
-        [students_df, new_student],
-        ignore_index=True
+    response = (
+        supabase.table("students")
+        .insert({"name": name})
+        .execute()
     )
 
-    students_df.to_csv(STUDENTS_FILE, index=False)
-
-    return student_id
+    return int(response.data[0]["id"])
 
 
 # ---------------------------------
-# 5. Mark Attendance
+# 4. Mark Attendance
 # ---------------------------------
 
 def mark_attendance(student_id):
 
-    initialize_files()
+    supabase = get_db()
 
     students_df = get_students()
 
@@ -123,35 +95,72 @@ def mark_attendance(student_id):
 
     student_name = student.iloc[0]["Name"]
 
-    attendance_df = pd.read_csv(ATTENDANCE_FILE)
+    now = datetime.now()
 
-    today = datetime.now().strftime("%Y-%m-%d")
+    today = now.strftime("%Y-%m-%d")
+    current_time = now.strftime("%H:%M:%S")
 
-    existing_record = attendance_df[
-        (attendance_df["ID"].astype(str) == str(student_id)) &
-        (attendance_df["Date"].astype(str) == today)
-    ]
-
-    if not existing_record.empty:
-        return "Already Marked"
-
-    current_time = datetime.now().strftime("%H:%M:%S")
-
-    new_record = pd.DataFrame([
-        {
-            "ID": student_id,
-            "Name": student_name,
-            "Date": today,
-            "Time": current_time,
-            "Status": "Present"
-        }
-    ])
-
-    attendance_df = pd.concat(
-        [attendance_df, new_record],
-        ignore_index=True
+    existing_record = (
+        supabase.table("attendance")
+        .select("id")
+        .eq("student_id", int(student_id))
+        .eq("attendance_date", today)
+        .execute()
     )
 
-    attendance_df.to_csv(ATTENDANCE_FILE, index=False)
+    if existing_record.data:
+        return "Already Marked"
+
+    supabase.table("attendance").insert({
+        "student_id": int(student_id),
+        "name": student_name,
+        "attendance_date": today,
+        "attendance_time": current_time,
+        "status": "Present"
+    }).execute()
 
     return "Attendance Marked Successfully"
+
+
+# ---------------------------------
+# 5. Get Attendance Records
+# ---------------------------------
+
+def get_attendance():
+
+    supabase = get_db()
+
+    response = (
+        supabase.table("attendance")
+        .select("*")
+        .order("attendance_date", desc=True)
+        .execute()
+    )
+
+    attendance_df = pd.DataFrame(response.data)
+
+    if attendance_df.empty:
+
+        return pd.DataFrame(
+            columns=[
+                "ID",
+                "Name",
+                "Date",
+                "Time",
+                "Status"
+            ]
+        )
+
+    attendance_df = attendance_df.rename(
+        columns={
+            "student_id": "ID",
+            "name": "Name",
+            "attendance_date": "Date",
+            "attendance_time": "Time",
+            "status": "Status"
+        }
+    )
+
+    return attendance_df[
+        ["ID", "Name", "Date", "Time", "Status"]
+    ]

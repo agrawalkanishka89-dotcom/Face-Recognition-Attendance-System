@@ -1,53 +1,68 @@
 import numpy as np
 
-from src.config import MODELS_DIR
+from src.supabase_client import get_supabase_client
 
 
-EMBEDDING_FILE = MODELS_DIR / "face_embeddings.npz"
-
+# ---------------------------------
+# 1. Save Face Embeddings
+# ---------------------------------
 
 def save_embeddings(student_id, embeddings):
 
-    MODELS_DIR.mkdir(parents=True, exist_ok=True)
+    supabase = get_supabase_client()
 
-    student_ids = np.array(
-        [str(student_id)] * len(embeddings)
-    )
+    records = []
 
-    if EMBEDDING_FILE.exists():
+    for embedding in embeddings:
 
-        data = np.load(EMBEDDING_FILE)
+        records.append({
+            "student_id": int(student_id),
+            "embedding": np.asarray(
+                embedding,
+                dtype=np.float32
+            ).tolist()
+        })
 
-        old_embeddings = data["embeddings"]
-        old_student_ids = data["student_ids"]
+    if records:
 
-        embeddings = np.vstack([
-            old_embeddings,
-            embeddings
-        ])
-
-        student_ids = np.concatenate([
-            old_student_ids,
-            student_ids
-        ])
-
-    np.savez_compressed(
-        EMBEDDING_FILE,
-        embeddings=embeddings,
-        student_ids=student_ids
-    )
+        supabase.table("face_embeddings").insert(
+            records
+        ).execute()
 
     print("Face embeddings saved successfully!")
 
 
+# ---------------------------------
+# 2. Load Face Embeddings
+# ---------------------------------
+
 def load_embeddings():
 
-    if not EMBEDDING_FILE.exists():
+    supabase = get_supabase_client()
+
+    response = (
+        supabase.table("face_embeddings")
+        .select("student_id, embedding")
+        .execute()
+    )
+
+    if not response.data:
+
         return None, None
 
-    data = np.load(EMBEDDING_FILE)
+    embeddings = np.array(
+        [
+            record["embedding"]
+            for record in response.data
+        ],
+        dtype=np.float32
+    )
 
-    embeddings = data["embeddings"]
-    student_ids = data["student_ids"]
+    student_ids = np.array(
+        [
+            str(record["student_id"])
+            for record in response.data
+        ]
+    )
 
     return embeddings, student_ids
