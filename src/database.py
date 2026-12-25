@@ -1,6 +1,6 @@
 import pandas as pd
 from datetime import datetime
-
+from zoneinfo import ZoneInfo
 from src.supabase_client import get_supabase_client
 
 
@@ -95,7 +95,7 @@ def mark_attendance(student_id):
 
     student_name = student.iloc[0]["Name"]
 
-    now = datetime.now()
+    now = datetime.now(ZoneInfo("Asia/Kolkata"))
 
     today = now.strftime("%Y-%m-%d")
     current_time = now.strftime("%H:%M:%S")
