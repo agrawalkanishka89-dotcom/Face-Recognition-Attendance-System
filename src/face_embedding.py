@@ -37,17 +37,36 @@ class FaceEmbedding:
             cv2.COLOR_BGR2RGB
         )
 
-        faces, probabilities = self.detector.detect(rgb_frame)
+        # Face detection only once
+        faces, probabilities = self.detector.detect(
+            rgb_frame
+        )
 
-        face_tensors = self.detector(rgb_frame)
+        if faces is None or len(faces) == 0:
+
+            return [], faces
+
+        # Only one face is needed for enrollment/recognition
+        if len(faces) != 1:
+
+            return [], faces
+
+        # Extract face using already detected bounding box
+        face_tensors = self.detector.extract(
+            rgb_frame,
+            faces,
+            save_path=None
+        )
 
         if face_tensors is None:
+
             return [], faces
 
         if face_tensors.ndim == 3:
+
             face_tensors = face_tensors.unsqueeze(0)
 
-        with torch.no_grad():
+        with torch.inference_mode():
 
             embeddings = self.model(
                 face_tensors.to(DEVICE)

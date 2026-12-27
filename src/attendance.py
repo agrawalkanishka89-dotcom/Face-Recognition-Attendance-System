@@ -1,34 +1,32 @@
 from src.database import mark_attendance
 
 
-# ---------------------------------
-# 1. Process Student Attendance
-# ---------------------------------
-
-def process_attendance(student_id):
+def process_attendance(student_id, organization_id=None):
 
     try:
-
-        result = mark_attendance(student_id)
+        result = mark_attendance(
+            student_id,
+            organization_id
+        )
 
         if result == "Already Marked":
-
             print("Already Marked!")
 
-        else:
-
+        elif result == "Attendance Marked Successfully":
             print("Attendance Marked Successfully!")
 
         return result
 
     except ValueError as error:
 
-        print("Attendance Error:", error)
+        message = str(error)
+        print("Attendance Error:", message)
 
-        return None
+        return message
 
     except Exception as error:
 
-        print("Unexpected Error:", error)
+        message = f"Unexpected Attendance Error: {error}"
+        print(message)
 
-        return None
+        return message
